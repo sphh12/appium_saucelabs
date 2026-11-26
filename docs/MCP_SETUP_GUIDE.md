@@ -258,9 +258,9 @@ iOS 자동화는 macOS 에서만 가능합니다. Android 검증과 동일한 �
 # 부팅된 시뮬레이터 확인
 xcrun simctl list devices booted
 
-# 없다면 부팅 (예: iPhone 17, iOS 26.4)
+# 없다면 부팅 (예: iPhone 17, iOS 27.2)
 xcrun simctl boot "iPhone 17"
-open -a Simulator
+open -a Simulator   # Xcode 27 에는 Simulator.app 이 없어 실패한다 — 생략해도 된다 (헤드리스로 자동 실행)
 ```
 
 > 시뮬레이터 디바이스 이름과 OS 버전이 `tools/mcp/capabilities.json` 의 `ios.appium:deviceName` /

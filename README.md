@@ -342,7 +342,8 @@ python -m http.server 8000
 | `ANDROID_UDID` | 실물 디바이스 시리얼 (`adb devices`로 확인) | 실기기 시 |
 | `ANDROID_DEVICE_NAME` | 디바이스 이름 (Allure 리포트 표시용) | 선택 |
 | `ANDROID_PLATFORM_VERSION` | Android OS 버전 | 선택 |
-| `IOS_DEVICE_NAME` / `IOS_PLATFORM_VERSION` | iOS 시뮬레이터 이름/버전 (기본: `iPhone 15` / `17.0`) | 선택 |
+| `IOS_DEVICE_NAME` / `IOS_PLATFORM_VERSION` | iOS 시뮬레이터 이름/버전 (기본: `iPhone 17` / 자동 — 그 시뮬이 있는 설치 런타임 중 최신) | 선택 |
+| `IOS_HEADLESS` | 시뮬레이터 화면 창 없이 실행 (`true`/`false`, 기본: 자동 — 로컬 macOS 에서 Simulator.app 이 없으면 `true`) | 선택 |
 | `IOS_UDID` | iOS 시뮬레이터 UUID (다중 시뮬 부팅 시 특정 시뮬 지정) | 다중 시뮬 시 |
 | `EXECUTOR_NAME` | Allure 리포트 실행자 표시명 (기본 `local`, OS 사용자명 미기록) | 선택 |
 

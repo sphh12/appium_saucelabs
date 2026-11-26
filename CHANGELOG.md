@@ -45,6 +45,24 @@
 
 ---
 
+## 2026-11-26
+
+### Fixed
+- **iOS capabilities — Xcode 27 대응** (`config/capabilities.py`) — Apple Silicon Mac(Xcode 27.2)에서 iOS 세션이 실패했다.
+  - `isHeadless` 자동 판단: Xcode 27 에는 Simulator.app 이 없어 드라이버가 시뮬레이터 창을 띄우다 실패한다. `IOS_HEADLESS` 명시값 우선, 미설정이면 로컬 macOS 에서 Simulator.app 이 없을 때만 헤드리스.
+  - iOS 버전 기본값(17.0) 제거 → 설치 런타임에서 자동 선택(`IOS_UDID` 가 있으면 그 시뮬레이터의 버전). CI 는 `IOS_UDID`·`IOS_PLATFORM_VERSION` 을 직접 넘기므로 영향 없음.
+
+### Changed
+- `tools/mcp/generate_capabilities.py` — iOS 헤드리스·버전·UDID 를 `config/capabilities.py` 의 `IOS_CAPS` 에서 재사용, 기본 26.4 제거.
+- 문서: `.env.example`·`README.md`·프로젝트 가이드 문서의 환경변수 표(iPhone 17·자동 버전·`IOS_HEADLESS`), `docs/MCP_SETUP_GUIDE.md`.
+- 로컬 `apps/ios` 를 CI 와 같은 `SauceLabs-Demo-App.Simulator.zip`(my-demo-app-ios 2.2.2, x86_64+arm64)으로 교체 — 기존 React Native 판(x86_64 전용)은 Apple Silicon 시뮬레이터에 설치되지 않았다. `apps/` 는 git 제외라 저장소·CI 변화 없음.
+- (2026-11-20 커밋 `74181ff`, 기록 누락분) 셸 스크립트 실행 권한(100755) 기록.
+
+### 검증
+- iOS 27.2 시뮬레이터(헤드리스 자동): `tests/ios/test_login.py` 통과, 설정 앱 세션 통과. 전체 테스트 수집 29건 변화 없음.
+
+---
+
 ## 2026-11-05
 
 ### Added

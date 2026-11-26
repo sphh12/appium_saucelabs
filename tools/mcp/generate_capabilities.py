@@ -51,6 +51,16 @@ except ImportError:
             os.environ.setdefault(key.strip(), value.strip().strip('"').strip("'"))
 
 
+# config/capabilities.py 의 iOS 판단(헤드리스·iOS 버전·UDID)을 그대로 재사용한다 — pytest 와 MCP 가 같은 값을 쓰게.
+# 불러오지 못하면(python-dotenv 미설치 등) 해당 키 없이 생성해 드라이버 기본 동작을 따른다.
+sys.path.insert(0, str(PROJECT_ROOT))
+try:
+    from config.capabilities import IOS_CAPS as CONFIG_IOS_CAPS
+except Exception as exc:  # noqa: BLE001 — 어떤 이유든 MCP 설정 생성 자체는 계속한다
+    print(f"[WARN] config/capabilities.py 를 불러오지 못해 iOS 헤드리스·버전 자동 설정을 건너뜁니다: {exc}")
+    CONFIG_IOS_CAPS = {}
+
+
 # ---------- 유틸리티 ----------
 def _detect_android_home() -> str | None:
     """OS별 기본 ANDROID_HOME 경로 자동 감지"""
@@ -162,12 +172,15 @@ def build_capabilities() -> dict:
         "platformName": "iOS",
         "appium:automationName": "XCUITest",
         "appium:deviceName": os.getenv("IOS_DEVICE_NAME", "iPhone 17"),
-        "appium:platformVersion": os.getenv("IOS_PLATFORM_VERSION", "26.4"),
         "appium:bundleId": os.getenv("IOS_BUNDLE_ID", "com.saucelabs.mydemo.app.ios"),
         "appium:noReset": False,
         "appium:fullReset": False,
         "appium:newCommandTimeout": 300,
     }
+    # 헤드리스·iOS 버전·UDID 는 config/capabilities.py 의 IOS_CAPS 와 같은 값을 쓴다 (판단 규칙을 한 곳에 둔다)
+    for key in ("isHeadless", "platformVersion", "udid"):
+        if key in CONFIG_IOS_CAPS:
+            ios_caps[f"appium:{key}"] = CONFIG_IOS_CAPS[key]
 
     return {
         "android": android_caps,
