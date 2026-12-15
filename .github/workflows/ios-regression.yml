@@ -29,6 +29,13 @@ env:
   EXECUTOR_NAME: "github-actions"
   # 러너에는 WDA 캐시가 없어 첫 세션이 빌드부터 한다 — 기본값(60초)이면 첫 테스트만 실패한다
   IOS_WDA_LAUNCH_TIMEOUT: "360000"
+  # 시뮬레이터를 창 없이(헤드리스) 쓴다. 러너에는 Simulator.app 이 있어 자동 판단이 '창 표시'가 되는데,
+  # run-ios-ci-tests.sh 는 simctl 로 창 없이 부팅해 두므로 드라이버가 첫 세션마다 창을 띄우려고
+  # 시뮬레이터를 재시작한다(appium.log 'booted while its UI is not visible' — 매 실행 확인).
+  # 그 재시작이 120초(simulatorStartupTimeout 기본값)를 넘으면 첫 테스트가 broken → 재시도로 통과했다
+  # (예약 실행 30회 중 8회, 2026-11-13~12-14). 헤드리스면 재시작 자체가 없다.
+  # 시험 적용 — 2026-12-29 에 재시도율을 다시 보고 유지/원복을 정한다(CHANGELOG Todo). 원복은 이 줄 삭제.
+  IOS_HEADLESS: "true"
 
 jobs:
   ios:
