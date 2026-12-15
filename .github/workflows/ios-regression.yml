@@ -75,13 +75,26 @@ jobs:
           ls -l apps/ios/
 
       - name: "시뮬레이터 부팅 후 회귀 실행"
+        id: test
         run: bash .github/scripts/run-ios-ci-tests.sh
 
-      - name: "Allure HTML 리포트 생성"
+      # Allure 3(Awesome) 리포트를 index.html 한 파일로 만든다(.github/allure/allurerc.mjs 의 singleFile).
+      #   여러 파일 리포트는 데이터를 fetch 로 읽어서, 내려받아 더블클릭(file://)으로 열면 화면이 빈다(2026-12-15 실측).
+      #   버전은 고정한다 — package.json 의 allure-commandline(Allure 2)은 로컬 도구용이라 그대로 두고, CI 만 npx 로 받는다.
+      # 실패 영상은 리포트 안에 들어가 바로 재생된다. 다만 영상 합계가 100MB 를 넘는 날(실패가 몰린 날)은
+      #   allure_videos.py 가 영상을 allure-report/videos 로 빼고, 리포트에는 파일 이름과 실패 장면 위치를 안내한다.
+      - name: "Allure HTML 리포트 생성 (Allure 3)"
         if: ${{ !cancelled() && hashFiles('allure-results/**') != '' }}
-        run: npx allure generate allure-results -o allure-report --clean
+        run: |
+          python .github/scripts/allure_videos.py allure-results allure-videos --threshold-mb 100
+          # 생성이 실패해도(npm 장애 등) 빼낸 영상은 업로드되는 allure-report/videos 로 옮긴 뒤 실패 코드를 돌려준다
+          rc=0
+          npx --yes allure@3.34.1 generate allure-results -c .github/allure/allurerc.mjs -o allure-report --report-name "[iOS] Appium - My Demo App" --clean || rc=$?
+          if [ -d allure-videos ]; then mkdir -p allure-report && mv allure-videos allure-report/videos; fi
+          exit "$rc"
 
       - name: "리포트 업로드 (성공 실패 무관)"
+        id: upload
         if: ${{ !cancelled() }}
         uses: actions/upload-artifact@v4
         with:
@@ -92,3 +105,17 @@ jobs:
             appium.log
           retention-days: 30
           if-no-files-found: warn
+
+      # 실행 화면(Summary)에 결과 표를 남긴다 — zip 을 받지 않아도 통과·실패·건너뜀·재시도 수가 보인다.
+      # allure-results 에서 같은 테스트 결과가 여럿이면 --reruns 재시도로 보고 '재시도 후 통과'로 따로 센다.
+      # 요약이 실패해도 잡 결과는 바꾸지 않는다(continue-on-error).
+      - name: "결과 요약 (Job Summary)"
+        if: ${{ !cancelled() }}
+        continue-on-error: true
+        run: >-
+          python .github/scripts/report_summary.py
+          --title "[iOS] Appium - My Demo App"
+          --allure allure-results
+          --artifact "allure-report-ios" --open "$([ -f allure-report/index.html ] && echo allure-report/index.html || echo appium.log)"
+          --artifact-url "${{ steps.upload.outputs.artifact-url }}"
+          --step-outcome "${{ steps.test.outcome }}"

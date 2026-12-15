@@ -24,6 +24,13 @@
 
 ### CI 후속 (남은 결정)
 
+- [ ] **(2026-12-29 판정) iOS CI 헤드리스 유지 / 원복** — 2026-12-15 시험 적용(`ios-regression.yml` 의 `IOS_HEADLESS: "true"`).
+  예약 실행 14회 정도 쌓이면 판정한다. 기준값(적용 전 30회): 재시도 8회(27%, 모두 첫 테스트 부팅 120초 초과),
+  pytest 소요 중앙값 약 15분.
+  - **유지**: 재시도 0회(효과가 없다면 14회 중 0회일 확률은 약 1%), 새 실패 없음. 보조로 appium.log 에 재시작 문구가 없는지 · 소요 시간 비교
+  - **원복**(`IOS_HEADLESS` 줄 삭제): 재시도가 그대로 나오거나, 헤드리스 때문으로 보이는 새 실패(화면 캡처 · 영상 · 키보드)가 생길 때
+  - 확인: 실행 화면 Summary 표의 '재시도 후 통과' 칸, 또는
+    `gh run list -R sphh12/appium_saucelabs -w ios-regression.yml -e schedule -L 14` 로 런을 고른 뒤 로그에서 `RERUN` 검색
 - [ ] (검토) **`run-name` 지정** — 수동·스케줄 런은 제목이 워크플로 이름으로만 표시된다(GitHub 규칙). `run-name: "iOS 회귀 · ${{ github.event_name == 'schedule' && '야간' || '수동' }} · ${{ github.actor }}"` 식으로 넣으면 목록에서 야간/수동을 구분할 수 있다
 - [ ] (검토) 문서 커밋에 `paths-ignore: ['**.md']` — 지금은 문서만 고쳐도 8~9분짜리 에뮬레이터 런이 돈다
 - [ ] (검토) 남은 긴 줄 정리 — `docs/CODE_REVIEW_2026-06-29.md`(24건)·`MCP_개념_가이드`·`MCP_단계별_실행계획`(9건). 체크리스트 기록물이라 보류 중
@@ -44,6 +51,36 @@
 - 서브 프로젝트: WebdriverIO Native Demo App (메인 완료 후)
 
 ---
+
+## 2026-12-15
+
+### Changed
+- **CI 리포트를 Allure 3(Awesome) 한 파일 리포트로 교체** — 기존 Allure 2 여러 파일 리포트는 데이터를 fetch 로 읽어서, 아티팩트를 받아
+  `index.html` 을 더블클릭(file://)하면 `500 Failed to fetch` 만 떴다(헤드리스 크롬 실측). Allure 3 는 첫 화면에 실패 · 오류 ·
+  재시도한 테스트 · 재시도로 결과가 바뀐 테스트가 함께 보이고, 한 파일이라 서버 없이 열린다. 평소 1.6MB(Allure 2 한 파일은 2.6MB).
+  - 설정 `.github/allure/allurerc.mjs`(singleFile · 화면 언어 한국어). CI 에서만 `npx --yes allure@3.34.1` 로 받는다 —
+    `package.json` 의 `allure-commandline`(Allure 2)은 로컬 도구용이라 그대로 둔다. Allure 3 는 Node 22.18 이상 필요(워크플로는 22).
+  - **실패 영상 안전장치** `.github/scripts/allure_videos.py` — 한 파일 리포트는 첨부를 HTML 안에 넣어 영상이 그 자리에서 재생된다.
+    실패가 몰리면 커진다(실패 테스트 17개 x 3회 = 117MB, 그래도 0.9초에 열림 — 실측). 영상 합계가 100MB 를 넘는 날만
+    영상을 `allure-report/videos/` 로 빼고, 리포트의 그 시도에 파일 이름 · 몇 번째 실행인지 · 테스트 시간 · 영상 길이 · 실패 장면 위치(끝부분)를 남긴다.
+  - Awesome 리포트는 열 때 구글 분석 요청(리포트 종류 · 버전 · 리포트 ID, 테스트 내용 없음)을 보낸다. 3.34.1 에는 끄는 설정이 없다
+    (`ALLURE_NO_ANALYTICS` 는 classic · allure2 플러그인만 적용 — 코드 확인).
+- **(시험 적용) iOS CI 시뮬레이터 헤드리스(`IOS_HEADLESS: "true"`)** — 러너에는 `Simulator.app` 이 있어 자동 판단이 '창 표시'가 되는데,
+  `run-ios-ci-tests.sh` 는 `simctl` 로 창 없이 부팅해 두므로 드라이버가 첫 세션마다 창을 띄우려고 시뮬레이터를 재시작했다
+  (appium.log `is booted while its UI is not visible. Trying to restart it` — 확인한 3개 런 모두). 이 재시작이 120초
+  (`simulatorStartupTimeout` 기본값)를 넘으면 첫 테스트 `test_about_screen` 이 broken → 재시도로 통과했다
+  (예약 실행 30회 중 8회 = 27%, 2026-11-13~12-14). 헤드리스면 재시작 자체가 없다. 2주 뒤 판정(Todo).
+
+### Added
+- **CI 결과 요약(Job Summary)** — 실행 화면 Summary 탭에 전체 · 통과 · 실패 · 건너뜀 · **재시도 후 통과** 수와 실패 사유를 표로 남긴다.
+  allure-results 에서 같은 테스트(historyId) 결과가 여럿이면 재시도로 센다. 위 iOS 재시도처럼 Allure 첫 화면에는 '100% 통과'로만 보이던
+  플레이키가 실행 화면에 바로 드러난다. 같은 스크립트(`.github/scripts/report_summary.py`)를 playwright-saucedemo · cypress-saucedemo · appium_saucelabs · maestro_sauceLabs 4곳에 똑같이 두었다 — 고치면 함께 고친다. 테스트 단계가 실패로 끝났는데 결과에 실패가 없으면(기기 연결이 끊겨 중간 종료 등) '중간에 멈췄어요' 경고를 띄우고, 업로드된 파일이 없으면 열라는 안내를 뺀다.
+
+### 검증
+- 로컬: 12-14 Android(17/17) · iOS(10 통과 · 2 건너뜀 · 재시도 1) allure-results 로 요약 표 확인. actionlint · YAML 파싱 통과.
+- 로컬(Allure 3): 워크플로 YAML 의 생성 단계를 그대로 꺼내 실행 — 12-14 Android · iOS, 11-19 실패 런(영상 1.3MB, 리포트 안에서 재생 확인),
+  같은 런을 기준 1MB 로 낮춰 영상 분리(안내 문구 · `videos/` 파일 확인). 저장소 안에서도 `npx allure`(2.43.0)가 아닌 3.34.1 이 불리는 것 확인.
+  영상을 뺀 뒤 생성이 실패하는 경우(없는 버전으로 대체)도 실패 코드 1 을 돌려주고 영상은 `allure-report/videos/` 에 남는 것 확인(리뷰 반영).
 
 ## 2026-11-26
 

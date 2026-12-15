@@ -85,9 +85,12 @@ gh run rerun <런ID> --failed             # 실패 job 만 재실행 (플레이�
 
 GitHub → Actions → 해당 실행 → Artifacts → `allure-report` 다운로드 후:
 
-- `allure-report/index.html` — **로컬 서버로 열어야 한다.** 데이터를 XHR 로 읽어 `file://` 로는 빈
-  화면이다. 압축을 풀고 `python tools/serve.py --port 8000` 방식으로 열거나
-  `npx allure open allure-report` 를 쓴다.
+- `allure-report/index.html` — **더블클릭으로 바로 열린다.** CI 는 Allure 3(Awesome) 한 파일 리포트를 만든다
+  (`.github/allure/allurerc.mjs`, `npx --yes allure@3.34.1`). 첫 화면에 실패 · 오류 · 재시도한 테스트가 함께 보인다.
+  재시도 전에 실패한 시도는 테스트 상세의 **재시도** 탭에 있다.
+- 실패 영상은 리포트 안에서 바로 재생된다. 영상 합계가 100MB 를 넘는 날만 `allure-report/videos/` 로 빠지고,
+  리포트의 그 시도에 `🎬 영상은 videos 폴더에 → <파일 이름>` 안내(몇 번째 실행 · 테스트 시간 · 영상 길이)가 남는다
+  (`.github/scripts/allure_videos.py`).
 - 실패 케이스에는 스크린샷 · 비디오(mp4) · `logcat.txt` · `page_source.xml` · `capabilities.json` 이
   첨부된다 (성공 케이스는 첨부하지 않는다 — `--allure-attach=hybrid` 기본값).
 - `appium.log` — 세션 생성 실패 등 드라이버 레벨 문제를 볼 때.
@@ -96,7 +99,7 @@ GitHub → Actions → 해당 실행 → Artifacts → `allure-report` 다운로
 
 | 항목 | 로컬 | CI |
 |---|---|---|
-| 실행 진입점 | `python tools/run_allure.py -- ...` (리포트 생성 + 로컬 대시보드 갱신) | `pytest --alluredir` 후 워크플로에서 `npx allure generate` |
+| 실행 진입점 | `python tools/run_allure.py -- ...` (리포트 생성 + 로컬 대시보드 갱신) | `pytest --alluredir` 후 워크플로에서 `npx --yes allure@3.34.1 generate` (Allure 3 한 파일) |
 | 에뮬레이터 | 미리 띄워둔 AVD | 워크플로가 매번 새로 부팅(상태 없음) |
 | 앱 | `apps/android/*.apk` 수동 배치 또는 `bootstrap.ps1` | 워크플로가 `curl` 로 다운로드 |
 | 재시도 | 기본 없음 | `--reruns 2` (플레이키 완화) |
