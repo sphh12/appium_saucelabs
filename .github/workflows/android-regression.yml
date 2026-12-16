@@ -4,7 +4,7 @@ name: "[Android] Appium - My Demo App"
 # 실행 이력(런) 제목. 스케줄·수동 실행은 커밋 맥락이 없어 GitHub이 워크플로 이름으로 폴백하는데,
 # 그러면 목록에서 모든 런이 같은 제목으로 보인다. 트리거별로 제목을 지정해 구분한다.
 # push/PR 은 빈 문자열로 둬 GitHub 기본값(커밋 메시지·PR 제목)을 그대로 쓴다.
-run-name: "${{ github.event_name == 'schedule' && '[Daily] Regression Test' || github.event_name == 'workflow_dispatch' && '[Manual] Regression Test' || '' }}"
+run-name: "${{ github.event_name == 'schedule' && '[Daily] Regression Test' || github.event_name == 'workflow_dispatch' && '[Manual] Regression Test' || github.event_name == 'repository_dispatch' && '[Teams] Regression Test' || '' }}"
 
 on:
   push:
@@ -13,6 +13,9 @@ on:
     branches: [main, master]
   # Actions 탭에서 수동 실행 (기본 브랜치의 파일만 버튼이 노출됨)
   workflow_dispatch:
+  # Teams 버튼(Power Automate)의 실행 요청 — 이벤트 이름(-android / -ios)으로 OS를 가르고, 기본 브랜치(main)의 파일만 동작한다.
+  repository_dispatch:
+    types: [teams-regression-android]
   # 야간 회귀 — 코드 변경이 없어도 매일 1회 돌려 앱 업데이트와 플레이키 테스트를 감지한다.
   # cron 은 UTC 기준이며 기본 브랜치(main)의 파일만 동작한다.
   #   '20 18 * * *' = UTC 18:20 = KST 03:20 (다음 날 새벽)
@@ -21,9 +24,11 @@ on:
     - cron: "20 18 * * *"
 
 # 에뮬레이터 런은 비싸므로 같은 브랜치의 이전 실행은 취소한다
+# 단, Teams 실행(repository_dispatch)은 별도 그룹(-teams)에서 돌아 정기·push 실행과 서로 취소하지 않는다.
+#   Teams 실행끼리는 대기를 1개만 둔다 — 진행 중에 요청이 더 오면 앞선 대기 요청은 취소되고 가장 최근 것만 남는다.
 concurrency:
-  group: "${{ github.workflow }}-${{ github.ref }}"
-  cancel-in-progress: true
+  group: "${{ github.workflow }}-${{ github.ref }}${{ github.event_name == 'repository_dispatch' && '-teams' || '' }}"
+  cancel-in-progress: ${{ github.event_name != 'repository_dispatch' }}
 
 env:
   # 대상 앱은 공개 테스트용 — apps/ 가 gitignore 라 CI 에서 릴리스에서 받는다(capabilities 검증 완료 버전 고정)
