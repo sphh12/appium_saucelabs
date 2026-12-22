@@ -9,6 +9,18 @@ set -euo pipefail
 APPIUM_LOG="appium.log"
 APPIUM_URL="http://127.0.0.1:4723/status"
 
+# 돌릴 테스트: 확인된 실패 목록(failed-items.txt)이 있으면 그것만(Teams 「재실행 - 실패만」), 그 밖에는 언제나 폴더 전체.
+#   목록이 비었거나, 「실패만」인데 목록이 없으면 여기서 실패로 끝낸다 — pytest 는 빈 목록을 받으면 말없이 전체를 돌린다.
+#   mode 는 소문자로 바꿔 본다 — GitHub 식의 == 는 대소문자를 무시하는데 셸은 구분해서, 그대로 비교하면 서로 어긋난다.
+TESTS="tests/ios"
+if [ -f failed-items.txt ]; then
+  [ -s failed-items.txt ] || { echo "실패 목록이 비었다 — 전체를 돌리지 않고 멈춘다"; exit 1; }
+  TESTS="@failed-items.txt"
+elif [ "$(printf '%s' "${TEAMS_RERUN_MODE:-}" | tr '[:upper:]' '[:lower:]')" = failed ]; then
+  echo "「실패만」인데 확인된 실패 목록이 없다 — 전체를 돌리지 않고 멈춘다"
+  exit 1
+fi
+
 echo "::group::시뮬레이터 선택"
 # 가장 높은 iOS 런타임의 iPhone 계열 시뮬을 고른다
 SIM_JSON="$(python3 - <<'PY'
@@ -85,7 +97,7 @@ echo "::endgroup::"
 echo "::group::iOS 회귀 실행"
 # 첫 세션에서 WebDriverAgent 를 빌드하므로 2~5분 더 걸린다(시뮬레이터는 코드 서명 불필요).
 set +e
-python -m pytest tests/ios -v --platform=ios --reruns 2 --alluredir allure-results
+python -m pytest "$TESTS" -v --platform=ios --reruns 2 --alluredir allure-results
 PYTEST_EXIT=$?
 set -e
 echo "::endgroup::"

@@ -33,6 +33,10 @@ allure-reports/
 *.html
 !templates/*.html
 
+# Teams 「재실행 - 실패만」 목록 (커밋되면 정기 · push 실행도 그 목록만 돈다)
+failed-items.txt
+failed-tests.json
+
 # OS
 .DS_Store
 Thumbs.db

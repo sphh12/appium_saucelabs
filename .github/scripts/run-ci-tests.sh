@@ -8,6 +8,18 @@ set -euo pipefail
 APPIUM_LOG="appium.log"
 APPIUM_URL="http://127.0.0.1:4723/status"
 
+# 돌릴 테스트: 확인된 실패 목록(failed-items.txt)이 있으면 그것만(Teams 「재실행 - 실패만」), 그 밖에는 언제나 폴더 전체.
+#   목록이 비었거나, 「실패만」인데 목록이 없으면 여기서 실패로 끝낸다 — pytest 는 빈 목록을 받으면 말없이 전체를 돌린다.
+#   mode 는 소문자로 바꿔 본다 — GitHub 식의 == 는 대소문자를 무시하는데 셸은 구분해서, 그대로 비교하면 서로 어긋난다.
+TESTS="tests/android"
+if [ -f failed-items.txt ]; then
+  [ -s failed-items.txt ] || { echo "실패 목록이 비었다 — 전체를 돌리지 않고 멈춘다"; exit 1; }
+  TESTS="@failed-items.txt"
+elif [ "$(printf '%s' "${TEAMS_RERUN_MODE:-}" | tr '[:upper:]' '[:lower:]')" = failed ]; then
+  echo "「실패만」인데 확인된 실패 목록이 없다 — 전체를 돌리지 않고 멈춘다"
+  exit 1
+fi
+
 echo "::group::디바이스 확인"
 adb devices -l
 adb shell getprop ro.build.version.release || true
@@ -51,7 +63,7 @@ echo "::group::Android 회귀 실행"
 # --reruns 2 : 플레이키 완화(재시도마다 드라이버 세션을 새로 만든다)
 # 스크린샷/비디오/logcat 은 conftest 기본값(--allure-attach=hybrid)에 따라 실패 시에만 첨부된다
 set +e
-python -m pytest tests/android -v --platform=android --reruns 2 --alluredir allure-results
+python -m pytest "$TESTS" -v --platform=android --reruns 2 --alluredir allure-results
 PYTEST_EXIT=$?
 set -e
 echo "::endgroup::"
