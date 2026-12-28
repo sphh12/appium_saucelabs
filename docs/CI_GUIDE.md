@@ -1,15 +1,19 @@
 # CI 가이드 (GitHub Actions)
 
-워크플로는 플랫폼별로 **2개**다. iOS 는 WDA 빌드 등 실패 지점이 많아 파일을 나눠, iOS 문제가
+테스트 워크플로는 플랫폼별로 **2개**다. iOS 는 WDA 빌드 등 실패 지점이 많아 파일을 나눠, iOS 문제가
 Android 회귀를 붉게 만들지 않도록 격리했다.
 
 | 워크플로 | 파일 | 러너 | 트리거 | 스케줄 |
 |---|---|---|---|---|
 | **[Android] Appium - My Demo App** | `android-regression.yml` | `ubuntu-latest` + 에뮬레이터 | push · PR · 수동 · 스케줄 | KST 03:20 |
 | **[iOS] Appium - My Demo App** | `ios-regression.yml` | `macos-latest` + 시뮬레이터 | 수동 · 스케줄 | KST 03:50 |
+| **[iOS] 자동 재실행** | `ios-auto-retry.yml` | `ubuntu-latest` | `ios-regression.yml` 이 부름 | — |
 
 iOS 에 push/PR 트리거를 넣지 않은 것은 의도적이다 — 일상적인 코드 푸시마다 macOS 러너를 쓰지 않고,
 iOS 불안정성이 PR 게이트를 막지 않게 한다. 필요해지면 추가하면 된다.
+
+**자동 재실행** — iOS 정기 실행이 GitHub macOS 서버를 배정받지 못해 시작하지 못하면, 30분 뒤 같은 실행을 한 번만 다시 돌린다.
+결과는 그 실행의 2차 시도(Attempt #2)에 남는다. 테스트가 돌다가 실패한 실행과 Teams · 수동 실행은 다시 돌리지 않는다.
 
 > 전략(플랫폼 선택·무료 한도·Bitrise 비교)은 [CI_CD_STRATEGY.md](CI_CD_STRATEGY.md) 참고.
 > 이 문서는 **현재 구현된 워크플로의 사용법**만 다룬다.
@@ -24,6 +28,7 @@ GitHub 은 `push`/`pull_request` 런의 제목을 커밋 메시지·PR 제목으
 |---|---|
 | `schedule` | `[Daily] Regression Test` |
 | `workflow_dispatch` | `[Manual] Regression Test` |
+| 자동 재실행 | `[Auto] iOS 정기 실행 다시 돌리기 — <실행 번호>` |
 | `push` / `pull_request` | GitHub 기본값(커밋 메시지·PR 제목) — `run-name` 이 빈 문자열이면 기본값을 쓴다 |
 
 워크플로 이름(`[Android] Appium - My Demo App` / `[iOS] ...`)은 목록의 **부제**(`... #12: Scheduled`)에 그대로 남아
