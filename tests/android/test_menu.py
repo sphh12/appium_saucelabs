@@ -3,6 +3,7 @@ import allure
 import pytest
 
 from utils.flows import login_as_valid_user, add_first_product_to_cart
+from pages.cart_page import CartPage
 from pages.menu_page import MenuPage
 
 
@@ -24,4 +25,7 @@ class TestMenu:
         detail = add_first_product_to_cart(android_driver)
         assert detail.get_cart_badge_count() == 1
         MenuPage(android_driver).reset_app_state()
-        assert detail.get_cart_badge_count() == 0, "리셋 후 카트가 비워지지 않음"
+        # 배지로 확인하지 않는다 — 확인 창이 배지를 가리기만 해도 0으로 읽혀, 리셋이 안 돼도 통과한다
+        cart = CartPage(android_driver)
+        cart.open_cart()
+        assert cart.is_empty(), "리셋 후 카트가 비워지지 않음"

@@ -16,6 +16,9 @@ class MenuPage(BasePage):
     # 로그아웃 확인 다이얼로그 (표준 AlertDialog)
     DIALOG_CONFIRM = (AppiumBy.ID, "android:id/button1")   # "LOGOUT"
     DIALOG_CANCEL = (AppiumBy.ID, "android:id/button2")    # "CANCEL"
+    # 앱 리셋 다이얼로그 2개 — 버튼 id 가 같아서 글자로 구분한다
+    RESET_CONFIRM = (AppiumBy.ANDROID_UIAUTOMATOR, 'new UiSelector().text("RESET APP")')
+    RESET_DONE_OK = (AppiumBy.ANDROID_UIAUTOMATOR, 'new UiSelector().text("OK")')
 
     @staticmethod
     def _item(text):
@@ -42,4 +45,7 @@ class MenuPage(BasePage):
         self.click(self.DIALOG_CONFIRM)
 
     def reset_app_state(self):
+        """드로어 → Reset App State → 확인 창 RESET APP → 완료 창("App State has been reset.") OK."""
         self.navigate_to("Reset App State")
+        self.click(self.RESET_CONFIRM)
+        self.click(self.RESET_DONE_OK)

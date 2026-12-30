@@ -248,7 +248,7 @@ VirtualUSB · F17 Crash), 결제 필드검증(F6.2), 다중상품·정렬 name(F
 | 로그인 | 입력 or 저장계정 탭 | **저장계정 버튼 탭만**(타이핑 X). bob/alice/john/visual — **잠긴 계정 없음** |
 | 정렬 | 있음 | **없음** |
 | 주소 검증 | 인라인 필드 에러 | **네이티브 Alert** `Validation Error!` |
-| 앱 리셋 | 단일 | **2단 Alert** (`RESET APP` → `App State has been reset.` OK) |
+| 앱 리셋 | 2단 다이얼로그 (`RESET APP` → `App State has been reset.` OK) | **2단 Alert** (같은 문구) |
 
 ### 주요 화면 locator (accessibility id)
 - 탭바: `Catalog-tab-item` / `Cart-tab-item` / `More-tab-item`
